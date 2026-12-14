@@ -39,6 +39,7 @@ const CATEGORIES = {
     { id: 'other_expense', name: '📦 รายจ่ายเบ็ดเตล็ดอื่นๆ', defaultTag: 'wants' }
   ],
   savings: [
+    { id: 'business_invest', name: '🏢 ลงทุนธุรกิจ / เครื่องซักผ้าหยอดเหรียญ', defaultTag: 'savings' },
     { id: 'emergency_fund', name: '🛡️ กองทุนสำรองฉุกเฉิน', defaultTag: 'savings' },
     { id: 'dca_funds', name: '📈 กองทุนรวม / DCA หุ้น', defaultTag: 'savings' },
     { id: 'gold_assets', name: '🪙 ทองคำ / สินทรัพย์ทางเลือก', defaultTag: 'savings' },
