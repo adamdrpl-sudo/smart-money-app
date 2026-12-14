@@ -1052,7 +1052,23 @@ window.deleteTransaction = function(id) {
     transactions = transactions.filter(t => t.id !== id);
     saveTransactions();
     renderAll();
-    showToast('ลบรายการเรียบร้อยแล้ว');
+    showToast('กำลังลบรายการออกจาก Google Sheets...');
+
+    const apiUrl = localStorage.getItem('smart_money_cloud_api_url') || DEFAULT_CLOUD_API_URL;
+    if (apiUrl) {
+      fetch(`${apiUrl}?action=deleteTx&id=${encodeURIComponent(id)}`)
+        .then(r => r.json())
+        .then(res => {
+          if (res && res.status === 'success') {
+            showToast('ลบรายการออกจาก Google Sheets ถาวรแล้ว ✅');
+          } else {
+            showToast('ลบรายการในเครื่องแล้ว (ไม่พบในชีต)');
+          }
+        })
+        .catch(() => {
+          showToast('ลบรายการในเครื่องแล้ว (ซิงค์ลบในชีตไม่สำเร็จ)');
+        });
+    }
   }
 };
 
