@@ -74,16 +74,16 @@ function initStorage() {
 
   if (storedTx !== null) {
     try {
-      transactions = JSON.parse(storedTx) || [];
+      // ลบข้อมูลตัวอย่างปลอม (s1-s12) ออกอัตโนมัติ ให้เหลือเฉพาะข้อมูลจริงจาก Google Sheets
+      transactions = (JSON.parse(storedTx) || []).filter(t => !/^s\d+$/.test(String(t.id || '')));
+      saveTransactions();
     } catch (e) {
       transactions = [];
     }
-  } else if (!isInitialized) {
-    // โหลดข้อมูลตัวอย่างเฉพาะครั้งแรกสุดที่เปิดโปรแกรม
-    loadSampleData(false);
-    localStorage.setItem('smart_money_initialized', 'true');
   } else {
+    // ไม่โหลดข้อมูลตัวอย่างปลอมเมื่อเปิดเครื่องใหม่ ให้รอซิงค์ข้อมูลจริงจาก Google Sheets เท่านั้น
     transactions = [];
+    localStorage.setItem('smart_money_initialized', 'true');
     saveTransactions();
   }
 
