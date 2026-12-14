@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Money - วางแผนการเงิน & บันทึกรายรับ-รายจ่าย</title>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#059669">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+            <i data-lucide="wallet" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg text-slate-900 tracking-tight flex items-center gap-2">
+              Smart Money <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Pro Planner</span>
+            </h1>
+            <p class="text-xs text-slate-500">ระบบบันทึกรายรับ-รายจ่าย & บริหารการเงินส่วนบุคคล</p>
+          </div>
+        </div>
+
+        <!-- Month Filter & Quick Action -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Month Selector -->
+          <div class="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200 text-xs sm:text-sm">
+            <button id="btnPrevMonth" class="p-1.5 hover:bg-white rounded-md text-slate-600 transition" title="เดือนก่อนหน้า">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="currentMonthLabel" class="font-semibold px-2 text-slate-800 min-w-[120px] text-center">มกราคม 2026</span>
+            <button id="btnNextMonth" class="p-1.5 hover:bg-white rounded-md text-slate-600 transition" title="เดือนถัดไป">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Sync Telegram Button -->
+          <button id="btnSyncTelegram" class="flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 border border-sky-200 font-medium px-3 py-2 rounded-xl text-sm transition" title="ดึงข้อมูลล่าสุดจาก Telegram & Cloud">
+            <i data-lucide="refresh-cw" id="iconSyncTelegram" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">ซิงก์ Telegram</span>
+          </button>
+
+          <!-- Add Transaction Button -->
+          <button id="btnOpenAddModal" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-medium px-3.5 py-2 rounded-xl text-sm shadow-md shadow-emerald-600/20 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">เพิ่มรายการใหม่</span>
+            <span class="sm:hidden">เพิ่ม</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex gap-2 sm:gap-6 border-t border-slate-100 overflow-x-auto py-2 text-sm font-medium scrollbar-none">
+        <button data-tab="dashboard" class="nav-tab active flex items-center gap-2 px-3 py-1.5 rounded-lg text-emerald-700 bg-emerald-50 whitespace-nowrap transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> ภาพรวมการเงิน
+        </button>
+        <button data-tab="transactions" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i> รายการรับ-จ่าย
+        </button>
+        <button data-tab="framework503020" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="pie-chart" class="w-4 h-4"></i> สัดส่วน 50/30/20 & งบประมาณ
+        </button>
+        <button data-tab="kids" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="heart" class="w-4 h-4 text-rose-500 fill-rose-500"></i> บันทึกเติบโตลูกรัก (อัมนี & อัลยา)
+        </button>
+        <button data-tab="goals" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="target" class="w-4 h-4"></i> เป้าหมายการเงิน
+        </button>
+        <button data-tab="settings" class="nav-tab flex items-center gap-2 px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 whitespace-nowrap transition">
+          <i data-lucide="database" class="w-4 h-4"></i> จัดการข้อมูล & Export
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-pane active space-y-6">
+
+      <!-- Quick Express Log Bar (Zendai Replacement) -->
+      <div class="bg-gradient-to-r from-emerald-600 via-teal-600 to-indigo-700 p-0.5 rounded-2xl shadow-sm">
+        <form id="quickExpressForm" class="bg-white rounded-[14px] p-2 sm:p-2.5 flex items-center gap-2">
+          <div class="p-2 text-emerald-600 bg-emerald-50 rounded-xl hidden sm:flex items-center justify-center">
+            <i data-lucide="zap" class="w-5 h-5"></i>
+          </div>
+          <div class="flex-1 relative">
+            <input type="text" id="quickExpressInput" placeholder="⚡ จดด่วนแบบเซนได เช่น 'ข้าวเที่ยง 65', 'น้ำมัน 500', 'รับเงิน 1500' แล้วกด Enter..." class="w-full px-3 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white text-xs sm:text-sm font-medium border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+          </div>
+          <!-- Voice Dictation button -->
+          <button type="button" id="btnVoiceInput" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition active:scale-95 flex items-center justify-center" title="พูดเพื่อจดด้วยเสียง (Voice Input)">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm active:scale-95 whitespace-nowrap">
+            <span>จดทันที</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5 hidden sm:inline"></i>
+          </button>
+        </form>
+      </div>
+
+      <!-- KPI Stats Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Income -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">รายรับทั้งหมด</span>
+            <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+              <i data-lucide="trending-up" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span id="statIncome" class="text-2xl font-bold text-slate-900">฿0</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-400 flex items-center gap-1">
+            <span id="incomeCount" class="font-medium text-emerald-600">0 รายการ</span> ในเดือนนี้
+          </div>
+        </div>
+
+        <!-- Expense -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">รายจ่ายทั้งหมด</span>
+            <div class="p-2 bg-rose-50 text-rose-600 rounded-xl">
+              <i data-lucide="trending-down" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span id="statExpense" class="text-2xl font-bold text-slate-900">฿0</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-400 flex items-center gap-1">
+            <span id="expenseRatio" class="font-medium text-rose-600">0%</span> ของรายรับ
+          </div>
+        </div>
+
+        <!-- Net Balance -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">เงินคงเหลือสุทธิ</span>
+            <div class="p-2 bg-blue-50 text-blue-600 rounded-xl">
+              <i data-lucide="scale" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <span id="statBalance" class="text-2xl font-bold text-slate-900">฿0</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-400 flex items-center gap-1">
+            <span id="balanceStatusText" class="font-medium text-blue-600">สถานะปกติ</span>
+          </div>
+        </div>
+
+        <!-- Savings Rate -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">อัตราการออมสุทธิ</span>
+            <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+              <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2">
+            <span id="statSavingsRate" class="text-2xl font-bold text-slate-900">0%</span>
+            <span class="text-xs text-slate-400">(เป้าหมาย &ge; 20%)</span>
+          </div>
+          <!-- Progress bar -->
+          <div class="w-full bg-slate-100 rounded-full h-1.5 mt-3 overflow-hidden">
+            <div id="savingsRateBar" class="bg-amber-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Health Advice Banner -->
+      <div id="financialHealthCard" class="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-transparent border border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="p-2.5 bg-emerald-600 text-white rounded-xl shadow-sm">
+            <i data-lucide="shield-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h3 class="font-semibold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+              ประเมินสุขภาพการเงินประจำเดือน: <span id="healthGradeBadge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-600 text-white">ยอดเยี่ยม</span>
+            </h3>
+            <p id="healthAdviceText" class="text-xs sm:text-sm text-slate-600 mt-0.5">การออมและรายจ่ายอยู่ในเกณฑ์ที่ดีมาก มีสัดส่วนเงินออมและสำรองมากกว่า 20%</p>
+          </div>
+        </div>
+        <button id="btnView503020" class="text-xs font-semibold text-emerald-700 bg-white px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-50 transition whitespace-nowrap shadow-xs">
+          ตรวจสอบสูตร 50/30/20 &rarr;
+        </button>
+      </div>
+
+      <!-- Family & Kids Growth Fund Banner -->
+      <div class="bg-gradient-to-r from-rose-50 via-pink-50 to-amber-50/50 p-4 sm:p-5 rounded-2xl border border-rose-200/80 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-rose-500 to-pink-400 text-white flex items-center justify-center text-xl shadow-md shadow-rose-500/20 shrink-0">
+            👧👶
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">บันทึกเติบโตลูกรัก (อัมนี & อัลยา)</h3>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">การศึกษา & สุขภาพ</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">ติดตามและวางแผนค่าใช้จ่ายเพื่อการเติบโตและการศึกษาของลูกสาวทั้ง 2 คน</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+          <div class="text-right">
+            <span class="text-[11px] text-slate-500 block">👧 อัมนี (สะสม)</span>
+            <span id="dashAmniTotal" class="font-black text-rose-600 text-sm sm:text-base">฿0</span>
+          </div>
+          <div class="border-l border-rose-200 pl-4 text-right">
+            <span class="text-[11px] text-slate-500 block">👶 อัลยา (สะสม)</span>
+            <span id="dashAlyaTotal" class="font-black text-pink-600 text-sm sm:text-base">฿0</span>
+          </div>
+          <button onclick="switchTab('kids')" class="ml-2 text-xs font-bold text-rose-700 bg-white px-3.5 py-2 rounded-xl border border-rose-200 hover:bg-rose-50 transition shadow-xs flex items-center gap-1 shrink-0">
+            เปิดดูรายละเอียด &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Category Doughnut -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-semibold text-slate-900 text-sm flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600"></i> สัดส่วนรายจ่ายตามหมวดหมู่
+            </h3>
+            <span class="text-xs text-slate-400">เดือนปัจจุบัน</span>
+          </div>
+          <div class="relative flex-1 flex items-center justify-center min-h-[240px]">
+            <canvas id="categoryChart"></canvas>
+            <div id="noCategoryData" class="hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-xs">
+              <i data-lucide="inbox" class="w-8 h-8 mb-1 stroke-1"></i>
+              ยังไม่มีข้อมูลรายจ่ายในเดือนนี้
+            </div>
+          </div>
+        </div>
+
+        <!-- 50/30/20 Framework Progress -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-semibold text-slate-900 text-sm flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i> กฎการจัดสรรเงิน 50/30/20
+              </h3>
+              <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">มาตรฐานสากล</span>
+            </div>
+            
+            <p class="text-xs text-slate-500 mb-4">การจัดสรรเทียบกับรายรับรวม (<span id="totalIncomeFor503020">฿0</span>)</p>
+
+            <div class="space-y-4">
+              <!-- Needs -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> จำเป็น (Needs) 50%
+                  </span>
+                  <span id="needsRatioLabel" class="font-semibold text-slate-800">฿0 (0%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div id="needsProgressBar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 flex justify-between">
+                  <span>เป้าหมายไม่เกิน 50%</span>
+                  <span id="needsLimitStatus">ปกติ</span>
+                </div>
+              </div>
+
+              <!-- Wants -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> เพื่อความสุข (Wants) 30%
+                  </span>
+                  <span id="wantsRatioLabel" class="font-semibold text-slate-800">฿0 (0%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div id="wantsProgressBar" class="bg-rose-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 flex justify-between">
+                  <span>เป้าหมายไม่เกิน 30%</span>
+                  <span id="wantsLimitStatus">ปกติ</span>
+                </div>
+              </div>
+
+              <!-- Savings -->
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> เงินออม/ลงทุน (Savings) 20%
+                  </span>
+                  <span id="savingsRatioLabel" class="font-semibold text-slate-800">฿0 (0%)</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                  <div id="savingsProgressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5 flex justify-between">
+                  <span>เป้าหมายอย่างน้อย 20%</span>
+                  <span id="savingsLimitStatus">ปกติ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>จัดการเงินอย่างสมดุล</span>
+            <button data-tab="framework503020" class="nav-tab-link text-indigo-600 font-semibold hover:underline">ดูรายละเอียดเชิงลึก &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Quick Recent Activity & Goals Snapshot -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-semibold text-slate-900 text-sm flex items-center gap-2">
+                <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> เป้าหมายสำคัญสูงสุด
+              </h3>
+              <button data-tab="goals" class="nav-tab-link text-xs text-emerald-600 font-medium hover:underline">ทั้งหมด &rarr;</button>
+            </div>
+            
+            <div id="dashboardGoalCard" class="bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 mb-4">
+              <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg" id="topGoalIcon">🛡️</span>
+                  <span id="topGoalTitle" class="font-semibold text-sm text-slate-800">กองทุนสำรองฉุกเฉิน 6 เดือน</span>
+                </div>
+                <span id="topGoalPercent" class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">0%</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden my-2">
+                <div id="topGoalProgress" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-xs text-slate-500">
+                <span>สะสม: <b id="topGoalCurrent" class="text-slate-700">฿0</b></span>
+                <span>เป้าหมาย: <b id="topGoalTarget" class="text-slate-700">฿100,000</b></span>
+              </div>
+            </div>
+
+            <!-- Recent 3 transactions -->
+            <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">รายการล่าสุด</h4>
+            <div id="dashboardRecentList" class="space-y-2">
+              <p class="text-xs text-slate-400 py-2 text-center">ยังไม่มีรายการ</p>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
+            <span class="text-slate-500">ดูรายการทั้งหมด</span>
+            <button data-tab="transactions" class="nav-tab-link text-emerald-600 font-semibold hover:underline">จัดการรายการ &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRANSACTIONS -->
+    <section id="tab-transactions" class="tab-pane hidden space-y-4">
+      <!-- Toolbar -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <!-- Search & Filter -->
+        <div class="flex flex-1 flex-wrap gap-2 items-center">
+          <div class="relative flex-1 min-w-[200px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="txSearchInput" placeholder="ค้นหารายการ, บันทึกย่อ..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+          </div>
+          
+          <select id="txTypeFilter" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">ทุกประเภท</option>
+            <option value="income">เฉพาะรายรับ</option>
+            <option value="expense">เฉพาะรายจ่าย</option>
+            <option value="savings">เฉพาะเงินออม/ลงทุน</option>
+          </select>
+
+          <select id="txCategoryFilter" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">ทุกหมวดหมู่</option>
+          </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-2">
+          <button id="btnOpenSmartImportModal" class="flex items-center justify-center gap-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 active:scale-95 text-white font-medium px-3.5 py-2 rounded-xl text-sm shadow-md shadow-indigo-600/20 transition whitespace-nowrap">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>นำเข้าจากเซนได / Gemini</span>
+          </button>
+          <button id="btnOpenAddModal2" class="flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-medium px-3.5 py-2 rounded-xl text-sm shadow-md shadow-emerald-600/20 transition whitespace-nowrap">
+            <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มรายการ
+          </button>
+        </div>
+      </div>
+
+      <!-- Transaction Table / List -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-4">วันที่</th>
+                <th class="py-3 px-4">หมวดหมู่</th>
+                <th class="py-3 px-4">รายละเอียด / บันทึก</th>
+                <th class="py-3 px-4">สัดส่วน 50/30/20</th>
+                <th class="py-3 px-4 text-right">จำนวนเงิน (บาท)</th>
+                <th class="py-3 px-4 text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="transactionTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="emptyTransactionNotice" class="hidden py-12 text-center text-slate-400">
+          <i data-lucide="receipt-text" class="w-12 h-12 mx-auto mb-2 stroke-1 text-slate-300"></i>
+          <p class="text-sm font-medium text-slate-600">ยังไม่พบรายการบันทึกตามเงื่อนไข</p>
+          <p class="text-xs text-slate-400 mt-1">กดปุ่ม "เพิ่มรายการ" เพื่อเริ่มต้นจดบันทึก</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 50/30/20 & BUDGETS -->
+    <section id="tab-framework503020" class="tab-pane hidden space-y-6">
+      <!-- Explanation Card -->
+      <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-6 rounded-2xl shadow-md relative overflow-hidden">
+        <div class="relative z-10 max-w-2xl">
+          <span class="text-xs uppercase tracking-wider text-indigo-300 font-semibold">Financial Rule of Thumb</span>
+          <h2 class="text-xl sm:text-2xl font-bold mt-1 text-white">สูตรการเงิน 50 / 30 / 20 สู่ความมั่งคั่งที่ยั่งยืน</h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed">
+            เคล็ดลับการบริหารเงินระดับสากล ช่วยควบคุมไม่ให้ใช้จ่ายเกินตัว พร้อมสร้างภูมิคุ้มกันทางการเงินด้วยการออมก่อนใช้อย่างสม่ำเสมอ
+          </p>
+        </div>
+        <div class="absolute -right-8 -bottom-8 opacity-10 pointer-events-none">
+          <i data-lucide="pie-chart" class="w-64 h-64"></i>
+        </div>
+      </div>
+
+      <!-- 3 Buckets Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Bucket 1: Needs -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-100 text-blue-800">Needs 50%</span>
+              <span id="bucket1StatusBadge" class="text-xs font-semibold text-emerald-600">ปกติ</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base">ค่าใช้จ่ายจำเป็น (ไม่เกิน 50%)</h3>
+            <p class="text-xs text-slate-500 mt-1">สิ่งจำเป็นต่อการดำรงชีวิต: ค่าที่พัก, ค่าน้ำไฟ, อาหารหลัก, ค่าเดินทาง, หนี้สินจำเป็น</p>
+            
+            <div class="mt-5 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">ใช้จ่ายจริงเดือนนี้:</span>
+                <span id="bucketNeedsActual" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">เพดานงบ 50%:</span>
+                <span id="bucketNeedsBudget" class="font-medium text-slate-600">฿0</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mt-1">
+                <div id="bucketNeedsBar" class="bg-blue-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <p id="bucketNeedsTip" class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-4">
+            💡 หากหมวดนี้เกิน 50% ให้พิจารณาปรับลดค่าแพ็กเกจเน็ต ประหยัดพลังงาน หรือมองหาที่พักที่ประหยัดขึ้น
+          </p>
+        </div>
+
+        <!-- Bucket 2: Wants -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-100 text-rose-800">Wants 30%</span>
+              <span id="bucket2StatusBadge" class="text-xs font-semibold text-emerald-600">ปกติ</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base">เพื่อความสุข & รางวัลชีวิต (ไม่เกิน 30%)</h3>
+            <p class="text-xs text-slate-500 mt-1">การให้รางวัลตนเอง: ท่องเที่ยว, ช้อปปิ้ง, กาแฟแก้วโปรด, บุฟเฟต์, สตรีมมิ่ง</p>
+            
+            <div class="mt-5 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">ใช้จ่ายจริงเดือนนี้:</span>
+                <span id="bucketWantsActual" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">เพดานงบ 30%:</span>
+                <span id="bucketWantsBudget" class="font-medium text-slate-600">฿0</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mt-1">
+                <div id="bucketWantsBar" class="bg-rose-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <p id="bucketWantsTip" class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-4">
+            💡 หมวดนี้ปรับลดได้ทันทีหากการเงินตึงตัว ตั้งงบสนุกสนานไว้ชัดเจนเพื่อไม่ให้กระทบเงินออม
+          </p>
+        </div>
+
+        <!-- Bucket 3: Savings -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">Savings 20%</span>
+              <span id="bucket3StatusBadge" class="text-xs font-semibold text-emerald-600">ปกติ</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base">เงินออม & ลงทุน (อย่างน้อย 20%)</h3>
+            <p class="text-xs text-slate-500 mt-1">สร้างอิสรภาพทางการเงิน: สำรองฉุกเฉิน, DCA หุ้น, กองทุนลดหย่อนภาษี, ประกัน</p>
+            
+            <div class="mt-5 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">ออมจริงเดือนนี้:</span>
+                <span id="bucketSavingsActual" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-500">เป้าหมายขั้นต่ำ 20%:</span>
+                <span id="bucketSavingsBudget" class="font-medium text-slate-600">฿0</span>
+              </div>
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden mt-1">
+                <div id="bucketSavingsBar" class="bg-emerald-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <p id="bucketSavingsTip" class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100 mt-4">
+            💡 เคล็ดลับความสำเร็จคือ "ออมก่อนใช้" (Pay Yourself First) หักเงินเข้าบัญชีออม/ลงทุนทันทีในวันที่เงินเดือนออก
+          </p>
+        </div>
+      </div>
+
+      <!-- Category Budget Limits -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">ตั้งเพดานงบประมาณรายหมวด (Category Budgets)</h3>
+            <p class="text-xs text-slate-500">กำหนดงบสูงสุดต่อเดือนสำหรับแต่ละหมวดหมู่เพื่อควบคุมรายจ่ายไม่ให้บานปลาย</p>
+          </div>
+          <button id="btnOpenBudgetModal" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium px-3 py-1.5 rounded-lg transition">
+            ตั้งค่างบประมาณ
+          </button>
+        </div>
+
+        <div id="budgetProgressContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: KIDS EXPENSE TRACKER (AMNI & ALYA) -->
+    <section id="tab-kids" class="tab-pane hidden space-y-6">
+      <!-- Hero Header -->
+      <div class="bg-gradient-to-r from-rose-500 via-pink-500 to-amber-400 p-6 sm:p-8 rounded-3xl text-white shadow-xl shadow-rose-500/15 relative overflow-hidden">
+        <div class="absolute -right-6 -bottom-6 text-white/10 text-9xl font-black pointer-events-none select-none">
+          👧👶
+        </div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold tracking-wide uppercase mb-3">
+              <i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i> บันทึกการเติบโตลูกรัก
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              กองทุน & ค่าใช้จ่ายลูก (อัมนี & อัลยา)
+            </h2>
+            <p class="text-rose-100 text-xs sm:text-sm mt-1 max-w-xl">
+              ติดตามทุกค่าใช้จ่ายตั้งแต่แรกเกิดจนเติบใหญ่ ทั้งค่าเล่าเรียน สุขภาพหาหมอ และของใช้จำเป็น เพื่อวางแผนอนาคตที่ดีที่สุดให้ลูกรัก
+            </p>
+          </div>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2.5">
+            <button id="btnQuickAddAmni" class="flex items-center gap-2 bg-white text-rose-700 hover:bg-rose-50 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition active:scale-95">
+              <span>👧</span> + ค่าใช้จ่ายน้องอัมนี
+            </button>
+            <button id="btnQuickAddAlya" class="flex items-center gap-2 bg-white text-pink-700 hover:bg-pink-50 px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition active:scale-95">
+              <span>👶</span> + ค่าใช้จ่ายน้องอัลยา
+            </button>
+          </div>
+        </div>
+
+        <!-- Grand Total Summary Banner -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-6 border-t border-white/20">
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4">
+            <div class="text-xs text-rose-100 font-medium">รวมค่าใช้จ่ายเพื่อลูกทั้งหมด (สะสม)</div>
+            <div id="kidsGrandTotal" class="text-2xl font-black mt-1">฿0</div>
+            <div class="text-[11px] text-rose-200 mt-0.5">รวมประวัติทั้ง 2 คน</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4">
+            <div class="text-xs text-rose-100 font-medium">ค่าใช้จ่ายลูกปีนี้ (<span id="kidsCurrentYearLabel">2026</span>)</div>
+            <div id="kidsYearTotal" class="text-2xl font-black mt-1">฿0</div>
+            <div id="kidsYearCount" class="text-[11px] text-rose-200 mt-0.5">0 รายการ</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4">
+            <div class="text-xs text-rose-100 font-medium">ค่าใช้จ่ายลูกเดือนนี้</div>
+            <div id="kidsMonthTotal" class="text-2xl font-black mt-1">฿0</div>
+            <div id="kidsMonthCount" class="text-[11px] text-rose-200 mt-0.5">0 รายการ</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Profiles Comparison Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- AMNI PROFILE CARD -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-400 text-white flex items-center justify-center text-3xl shadow-lg shadow-rose-500/20">
+                👧
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-lg text-slate-900">น้องอัมนี</h3>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold">พี่สาว • ป.2</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">วัยประถม มุ่งเน้นการศึกษาและพัฒนาการ</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-400 font-medium">ยอดรวมสะสม</div>
+              <div id="amniLifetimeTotal" class="text-2xl font-extrabold text-rose-600">฿0</div>
+            </div>
+          </div>
+
+          <!-- Amni Category Breakdown -->
+          <div class="mt-6 space-y-3">
+            <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">แยกตามหมวดหมู่ค่าใช้จ่าย</div>
+            
+            <!-- Education -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🎓 ค่าเล่าเรียน & พัฒนาการ</span>
+                <span id="amniEduAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="amniEduBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>ค่าเทอม, กุรอ่าน, คณิตคิดไว</span>
+                <span id="amniEduPct">0%</span>
+              </div>
+            </div>
+
+            <!-- Medical -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🏥 หาหมอ & สุขภาพ</span>
+                <span id="amniMedAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="amniMedBar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>ตรวจสุขภาพ, ค่ายา, คลินิก</span>
+                <span id="amniMedPct">0%</span>
+              </div>
+            </div>
+
+            <!-- Essentials & Living -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🍼 ของใช้, เสื้อผ้า & ขนม</span>
+                <span id="amniEssAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="amniEssBar" class="bg-amber-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>เสื้อผ้า, อุปกรณ์, ขนม</span>
+                <span id="amniEssPct">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>จำนวนรายการทั้งหมด: <strong id="amniTxCount" class="text-slate-800">0 รายการ</strong></span>
+            <button type="button" onclick="filterKidsTable('อัมนี')" class="text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1">
+              ดูรายการของอัมนี &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- ALYA PROFILE CARD -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col justify-between">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3.5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-pink-500 to-purple-400 text-white flex items-center justify-center text-3xl shadow-lg shadow-pink-500/20">
+                👶
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-extrabold text-lg text-slate-900">น้องอัลยา</h3>
+                  <span class="text-xs px-2.5 py-0.5 rounded-full bg-pink-100 text-pink-700 font-bold">น้องสาว • วัยเตาะแตะ</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">วัยกำลังโต เน้นสุขภาพ โภชนาการ และของใช้</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-400 font-medium">ยอดรวมสะสม</div>
+              <div id="alyaLifetimeTotal" class="text-2xl font-extrabold text-pink-600">฿0</div>
+            </div>
+          </div>
+
+          <!-- Alya Category Breakdown -->
+          <div class="mt-6 space-y-3">
+            <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">แยกตามหมวดหมู่ค่าใช้จ่าย</div>
+            
+            <!-- Education / Development -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🎓 การเรียนรู้ & พัฒนาการ</span>
+                <span id="alyaEduAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="alyaEduBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>ของเล่นเสริมพัฒนาการ, หนังสือ</span>
+                <span id="alyaEduPct">0%</span>
+              </div>
+            </div>
+
+            <!-- Medical -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🏥 หาหมอ & สุขภาพ & วัคซีน</span>
+                <span id="alyaMedAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="alyaMedBar" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>หาหมอ, ฉีดวัคซีนตามวัย, ค่ายา</span>
+                <span id="alyaMedPct">0%</span>
+              </div>
+            </div>
+
+            <!-- Essentials & Living -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                <span class="flex items-center gap-1.5">🍼 ของใช้, แพมเพิส & เสื้อผ้า</span>
+                <span id="alyaEssAmt" class="font-bold text-slate-900">฿0</span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                <div id="alyaEssBar" class="bg-amber-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                <span>ชุดลูก, แพมเพิส, นม, เป้</span>
+                <span id="alyaEssPct">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>จำนวนรายการทั้งหมด: <strong id="alyaTxCount" class="text-slate-800">0 รายการ</strong></span>
+            <button type="button" onclick="filterKidsTable('อัลยา')" class="text-pink-600 hover:text-pink-700 font-semibold flex items-center gap-1">
+              ดูรายการของอัลยา &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kids Transactions List Section -->
+      <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+              <i data-lucide="list-ordered" class="w-5 h-5 text-rose-500"></i> ประวัติรายการค่าใช้จ่ายลูกรัก
+            </h3>
+            <p class="text-xs text-slate-500">ค้นหาและตรวจสอบทุกรายการที่บันทึกให้ลูกแต่ละคน</p>
+          </div>
+
+          <!-- Filter Buttons for Kids -->
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button type="button" onclick="filterKidsTable('all')" id="btnKidFilterAll" class="kid-filter-btn active px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition">
+              🌟 ทั้งหมด
+            </button>
+            <button type="button" onclick="filterKidsTable('อัมนี')" id="btnKidFilterAmni" class="kid-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-rose-600 transition">
+              👧 น้องอัมนี
+            </button>
+            <button type="button" onclick="filterKidsTable('อัลยา')" id="btnKidFilterAlya" class="kid-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-pink-600 transition">
+              👶 น้องอัลยา
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Search & Subcategory Filter -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="kidsSearchInput" placeholder="ค้นหารายการลูก เช่น ค่าเทอม, หาหมอ, กุรอ่าน, เสื้อผ้า..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400">
+          </div>
+          <select id="kidsCategoryFilter" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400">
+            <option value="all">ทุกหมวดหมู่ของลูก</option>
+            <option value="kids_education">🎓 ค่าเล่าเรียน & พัฒนาการ</option>
+            <option value="kids_medical">🏥 หาหมอ & สุขภาพ</option>
+            <option value="kids_essentials">🍼 ของใช้, แพมเพิส & เสื้อผ้า</option>
+            <option value="other">📦 อื่นๆ</option>
+          </select>
+        </div>
+
+        <!-- Kids Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-100">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+              <tr>
+                <th class="py-3 px-4">วันที่</th>
+                <th class="py-3 px-3">ลูกรัก</th>
+                <th class="py-3 px-3">หมวดหมู่</th>
+                <th class="py-3 px-4">รายละเอียด</th>
+                <th class="py-3 px-4 text-right">จำนวนเงิน</th>
+                <th class="py-3 px-3 text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="kidsTableBody" class="divide-y divide-slate-100">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GOALS -->
+    <section id="tab-goals" class="tab-pane hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">เป้าหมายทางการเงิน (Financial Goals)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">กำหนดเป้าหมายเพื่อสร้างแรงจูงใจในการออม เช่น กองทุนฉุกเฉิน, เงินดาวน์บ้าน, เงินเที่ยว</p>
+        </div>
+        <button id="btnOpenAddGoalModal" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-xl text-sm shadow-md shadow-emerald-600/20 transition self-start sm:self-auto">
+          <i data-lucide="plus" class="w-4 h-4"></i> เพิ่มเป้าหมายใหม่
+        </button>
+      </div>
+
+      <!-- Goals Grid -->
+      <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- TAB 5: SETTINGS & BACKUP -->
+    <section id="tab-settings" class="tab-pane hidden space-y-6">
+      <!-- Telegram & Cloud Auto-Sync Banner Card -->
+      <div class="bg-gradient-to-r from-sky-50 via-indigo-50 to-emerald-50 p-6 rounded-2xl border border-sky-200/80 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0">
+              <i data-lucide="send" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-bold text-slate-900 text-base">ระบบซิงก์ข้อมูลคลาวด์ & Telegram Bot</h3>
+                <span id="telegramSyncBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🟢 เชื่อมต่อคลาวด์แล้ว</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-0.5">จดบัญชีผ่าน Telegram นอกบ้าน พอกลับมาเปิดคอมพิวเตอร์ ข้อมูลจะซิงก์เข้า Dashboard อัตโนมัติ</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnTriggerCloudSync" class="text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i> ซิงก์ข้อมูลเดี๋ยวนี้
+            </button>
+          </div>
+        </div>
+
+        <!-- Cloud Web App URL Input Form -->
+        <div class="mt-4 pt-4 border-t border-sky-100 flex flex-col sm:flex-row items-center gap-2">
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="link" class="w-4 h-4"></i>
+            </div>
+            <input type="url" id="cloudApiUrlInput" value="https://script.google.com/macros/s/AKfycbwsfjSCFAK2rlAp1WPr3DRSDumj1_Rdl8qcO2yEvDng2WOlRVmcELUS55Wo3rg47iePNQ/exec" placeholder="วาง Google Apps Script Web App URL ที่นี่..." class="w-full pl-9 pr-3 py-2 bg-white border border-sky-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
+          </div>
+          <button id="btnSaveCloudApiUrl" class="w-full sm:w-auto text-xs font-semibold bg-slate-900 hover:bg-black text-white px-5 py-2.5 rounded-xl transition whitespace-nowrap">
+            บันทึก URL
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Sample Data & Reset -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-blue-50 text-blue-600 rounded-xl">
+              <i data-lucide="sparkles" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">ข้อมูลตัวอย่าง (Sample Data)</h3>
+              <p class="text-xs text-slate-500">ทดลองโหลดข้อมูลตัวอย่างเพื่อดูตัวเลขและกราฟแดชบอร์ดจำลอง</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="btnLoadSampleData" class="text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl transition">
+              โหลดข้อมูลตัวอย่างพร้อมใช้
+            </button>
+            <button id="btnClearAllData" class="text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-4 py-2 rounded-xl transition">
+              ล้างข้อมูลทั้งหมดในระบบ
+            </button>
+          </div>
+        </div>
+
+        <!-- Export CSV & Backup JSON -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
+              <i data-lucide="download-cloud" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-slate-900 text-base">นำออก & สำรองข้อมูล (Export & Backup)</h3>
+              <p class="text-xs text-slate-500">ส่งออกไฟล์ Excel (CSV) ภาษาไทย หรือดาวน์โหลดสำรอง JSON</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button id="btnImportZendaiOneClick" class="text-xs font-bold bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-700 hover:to-teal-700 text-white px-4 py-2 rounded-xl transition shadow-md flex items-center gap-1.5 ring-2 ring-emerald-500/30">
+              <i data-lucide="database" class="w-4 h-4"></i> นำเข้าประวัติทั้งหมด (เซนได & Keep รวม 1,699 รายการ)
+            </button>
+            <button id="btnPushToCloudManual" class="text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-xl transition shadow-md flex items-center gap-1.5">
+              <i data-lucide="cloud-upload" class="w-4 h-4"></i> ☁️ ซิงก์ข้อมูลขึ้น Google Sheet
+            </button>
+            <button id="btnOpenSmartImportFromSettings" class="text-xs font-semibold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-4 py-2 rounded-xl transition flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> นำเข้าจากเซนได (LINE) & Gemini
+            </button>
+            <button id="btnExportCSV" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl transition flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ส่งออกเป็น Excel (CSV)
+            </button>
+            <button id="btnExportJSON" class="text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl transition flex items-center gap-1.5">
+              <i data-lucide="file-code" class="w-4 h-4"></i> สำรองไฟล์ JSON
+            </button>
+            <label class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-4 py-2 rounded-xl transition cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4"></i> นำเข้าไฟล์ JSON
+              <input type="file" id="importJSONInput" accept=".json" class="hidden">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Planning Guide Cheatsheet -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm">
+        <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center gap-2">
+          <i data-lucide="book-open" class="w-5 h-5 text-emerald-600"></i> ขั้นตอนการวางแผนการเงินส่วนบุคคลทีละสเต็ป
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="font-bold text-emerald-600 text-sm">Step 1</span>
+            <h4 class="font-semibold text-slate-800 mt-1">จดทุกบาท รู้ทุกกระแสเงิน</h4>
+            <p class="text-slate-500 mt-1">บันทึกรายรับ-รายจ่ายต่อเนื่อง 1-3 เดือน เพื่อดูว่าเงินรั่วไหลไปที่จุดใด</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="font-bold text-blue-600 text-sm">Step 2</span>
+            <h4 class="font-semibold text-slate-800 mt-1">สร้างกองทุนฉุกเฉิน</h4>
+            <p class="text-slate-500 mt-1">สะสมเงินสำรอง 3-6 เท่าของรายจ่ายต่อเดือนไว้ในสินทรัพย์สภาพคล่องสูง</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="font-bold text-amber-600 text-sm">Step 3</span>
+            <h4 class="font-semibold text-slate-800 mt-1">ปิดหนี้ดอกเบี้ยสูง & ประกัน</h4>
+            <p class="text-slate-500 mt-1">เคลียร์หนี้บัตรเครดิต/สินเชื่อบุคคล พร้อมทำประกันสุขภาพ/อุบัติเหตุป้องกันความเสี่ยง</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70">
+            <span class="font-bold text-purple-600 text-sm">Step 4</span>
+            <h4 class="font-semibold text-slate-800 mt-1">ลงทุนให้เงินทำงาน</h4>
+            <p class="text-slate-500 mt-1">DCA หุ้น/กองทุนรวมดัชนี, กองทุนลดหย่อนภาษี (SSF/RMF/ThaiESG) เพื่ออิสรภาพวัยเกษียณ</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: ADD / EDIT TRANSACTION -->
+  <div id="transactionModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all animate-in fade-in duration-200">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="modalTxTitle" class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i> บันทึกรายการใหม่
+        </h3>
+        <button id="btnCloseTxModal" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="txForm" class="p-5 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="txId">
+
+        <!-- Type Selector -->
+        <div>
+          <label class="block font-medium text-slate-700 mb-1.5">ประเภทรายการ</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-type="income" class="type-btn p-2 rounded-xl border border-slate-200 text-center font-medium hover:bg-slate-50 transition">
+              🟢 รายรับ
+            </button>
+            <button type="button" data-type="expense" class="type-btn active p-2 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-700 font-bold text-center transition">
+              🔴 รายจ่าย
+            </button>
+            <button type="button" data-type="savings" class="type-btn p-2 rounded-xl border border-slate-200 text-center font-medium hover:bg-slate-50 transition">
+              🔵 ออม/ลงทุน
+            </button>
+          </div>
+          <input type="hidden" id="txType" value="expense">
+        </div>
+
+        <!-- Amount & Date -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">จำนวนเงิน (บาท) *</label>
+            <input type="number" step="any" id="txAmount" required placeholder="0.00" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-bold text-slate-900">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">วันที่ *</label>
+            <input type="date" id="txDate" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">หมวดหมู่ *</label>
+          <select id="txCategory" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <!-- Options populated by JS -->
+          </select>
+        </div>
+
+        <!-- 50/30/20 Tag -->
+        <div id="frameworkTagContainer">
+          <label class="block font-medium text-slate-700 mb-1">สัดส่วนตามกฎ 50/30/20</label>
+          <select id="txFrameworkTag" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="needs">จำเป็น (Needs - 50%)</option>
+            <option value="wants">เพื่อความสุข (Wants - 30%)</option>
+            <option value="savings">เงินออม/ลงทุน (Savings - 20%)</option>
+          </select>
+        </div>
+
+        <!-- Kid Selection Pills -->
+        <div id="kidSelectionContainer" class="p-3 bg-rose-50/70 rounded-xl border border-rose-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-rose-900 flex items-center gap-1.5">
+              <span>👧👶</span> ค่าใช้จ่ายลูกรัก (ถ้ามี):
+            </label>
+            <span id="selectedKidLabel" class="text-[11px] font-semibold text-slate-500">ไม่ได้เลือก</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="btnSelectKidAmni" class="flex-1 py-1.5 px-2 rounded-lg border border-rose-200 bg-white hover:bg-rose-100 text-rose-700 font-bold text-xs transition text-center flex items-center justify-center gap-1 shadow-xs">
+              👧 น้องอัมนี
+            </button>
+            <button type="button" id="btnSelectKidAlya" class="flex-1 py-1.5 px-2 rounded-lg border border-pink-200 bg-white hover:bg-pink-100 text-pink-700 font-bold text-xs transition text-center flex items-center justify-center gap-1 shadow-xs">
+              👶 น้องอัลยา
+            </button>
+            <button type="button" id="btnClearKid" class="py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 text-xs transition font-semibold" title="ไม่ระบุลูก">
+              ✕ ล้าง
+            </button>
+          </div>
+          <input type="hidden" id="txKidTag" value="">
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">บันทึกเพิ่มเติม (ไม่บังคับ)</label>
+          <input type="text" id="txNote" placeholder="เช่น กินข้าวเที่ยงกับทีม, ค่าไฟเดือน ม.ค." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Actions -->
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" id="btnCancelTxModal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition">
+            ยกเลิก
+          </button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-md shadow-emerald-600/20 transition">
+            บันทึกรายการ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT GOAL -->
+  <div id="goalModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 id="modalGoalTitle" class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i> เพิ่มเป้าหมายการเงิน
+        </h3>
+        <button id="btnCloseGoalModal" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="goalForm" class="p-5 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="goalId">
+
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">ชื่อเป้าหมาย *</label>
+          <input type="text" id="goalName" required placeholder="เช่น กองทุนสำรองฉุกเฉิน, เงินดาวน์คอนโด" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">เป้าหมาย (บาท) *</label>
+            <input type="number" id="goalTarget" required placeholder="100000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">สะสมแล้ว (บาท)</label>
+            <input type="number" id="goalCurrent" placeholder="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none font-bold">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">ไอคอนอิโมจิ</label>
+            <input type="text" id="goalIcon" value="🎯" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-center text-lg focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">วันที่ต้องการบรรลุ</label>
+            <input type="date" id="goalDeadline" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" id="btnCancelGoalModal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition">
+            ยกเลิก
+          </button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-md shadow-emerald-600/20 transition">
+            บันทึกเป้าหมาย
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SET CATEGORY BUDGETS -->
+  <div id="budgetModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i> ตั้งค่างบประมาณรายหมวด (บาท/เดือน)
+        </h3>
+        <button id="btnCloseBudgetModal" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="budgetForm" class="p-5 max-h-[70vh] overflow-y-auto space-y-3 text-xs sm:text-sm">
+        <p class="text-xs text-slate-500">ใส่งบประมาณสูงสุดที่ต้องการใช้ในแต่ละหมวดหมู่ (เว้นว่างไว้หากไม่ต้องการจำกัด)</p>
+        <div id="budgetInputsContainer" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex justify-end gap-2 sticky bottom-0 bg-white">
+          <button type="button" id="btnCancelBudgetModal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium transition">
+            ยกเลิก
+          </button>
+          <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl shadow-md shadow-indigo-600/20 transition">
+            บันทึกงบประมาณ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SMART IMPORT (ZENDAI / GEMINI / TEXT) -->
+  <div id="smartImportModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden transform transition-all flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 to-purple-50/80">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+            <span class="p-1.5 bg-indigo-600 text-white rounded-lg"><i data-lucide="sparkles" class="w-4 h-4"></i></span>
+            นำเข้าข้อมูลด่วนจาก เซนได (LINE) & Gemini
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">คัดลอกข้อความแชท หรืออัปโหลดไฟล์สรุป CSV จากเซนไดบิล ระบบจะจัดหมวดหมู่ 50/30/20 ให้อัตโนมัติ</p>
+        </div>
+        <button id="btnCloseSmartImportModal" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1 text-xs sm:text-sm">
+        <!-- Input section -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-semibold text-slate-800">1. วางข้อความที่จดจาก LINE หรือ Gemini</label>
+            <span class="text-[11px] text-slate-400">1 บรรทัด = 1 รายการ</span>
+          </div>
+          <textarea id="smartImportInput" rows="5" placeholder="ตัวอย่างการวางข้อความ:&#10;ค่าข้าว 60&#10;ค่าน้ำมัน 500&#10;รับเงินเดือน 48000&#10;ช้อปปิ้งเสื้อผ้า 890&#10;กาแฟอเมซอน 65&#10;DCA หุ้น 5000&#10;หรือ Copy ตารางสรุปจาก Gemini / เซนได มาแปะได้เลย" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500 text-xs font-mono leading-relaxed"></textarea>
+        </div>
+
+        <!-- Or CSV upload -->
+        <div class="p-3 bg-slate-50 border border-dashed border-slate-300 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600"></i>
+            <div>
+              <span class="font-medium text-slate-700 text-xs block">หรืออัปโหลดไฟล์สรุป CSV จากเซนได (ZendaiBills)</span>
+              <span class="text-[11px] text-slate-400">รองรับไฟล์ Excel/CSV ที่ Export จาก LINE เซนได</span>
+            </div>
+          </div>
+          <label class="text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3.5 py-1.5 rounded-lg cursor-pointer transition whitespace-nowrap shadow-xs">
+            เลือกไฟล์ CSV
+            <input type="file" id="zendaiCsvFileInput" accept=".csv" class="hidden">
+          </label>
+        </div>
+
+        <!-- Target Date -->
+        <div class="flex items-center gap-3">
+          <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">วันที่สำหรับรายการ:</label>
+          <input type="date" id="smartImportDefaultDate" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500">
+          <span class="text-[11px] text-slate-400">(หากในข้อความไม่ได้ระบุวันที่ ระบบจะใช้วันที่นี้)</span>
+        </div>
+
+        <button id="btnParseSmartText" type="button" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-indigo-600/20 transition">
+          <i data-lucide="wand-2" class="w-4 h-4"></i> วิเคราะห์และตรวจสอบรายการ (AI Parse)
+        </button>
+
+        <!-- Preview Table -->
+        <div id="smartImportPreviewContainer" class="hidden space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-800 text-xs">ผลการวิเคราะห์ (<span id="parsedItemCount">0</span> รายการ):</span>
+            <span class="text-[11px] text-slate-400">ตรวจสอบความถูกต้องก่อนบันทึก</span>
+          </div>
+
+          <div class="max-h-60 overflow-y-auto border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100 text-slate-600 font-semibold sticky top-0">
+                <tr>
+                  <th class="p-2 text-center w-8"><input type="checkbox" id="selectAllParsed" checked></th>
+                  <th class="p-2">ประเภท</th>
+                  <th class="p-2">รายการ / บันทึก</th>
+                  <th class="p-2">หมวดหมู่</th>
+                  <th class="p-2">สัดส่วน</th>
+                  <th class="p-2 text-right">จำนวนเงิน</th>
+                </tr>
+              </thead>
+              <tbody id="parsedItemsTableBody" class="divide-y divide-slate-100">
+                <!-- Rendered via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between">
+        <span id="smartImportSummaryText" class="text-xs text-slate-500"></span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelSmartImport" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200/60 font-medium text-xs transition">
+            ยกเลิก
+          </button>
+          <button type="button" id="btnConfirmSmartImport" disabled class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium rounded-xl text-xs shadow-md shadow-emerald-600/20 transition flex items-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i> บันทึกเข้าระบบ
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-auto py-4 text-center text-xs text-slate-400">
+    Smart Money &bull; ออกแบบเพื่อการจัดการการเงินส่วนบุคคลที่ยั่งยืน &bull; ข้อมูลถูกบันทึกในเครื่องของคุณอย่างปลอดภัย
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
